@@ -28,7 +28,7 @@ paths:
 # ---------------------------------------------------------------- IT 부하 예측
 # scripts/compare_forecast_models.py: Val MAPE 로 선정. ridge (Val 24h 0.905%) < lgbm (0.922%) < 1주 전 값 (1.283%)
 forecast:
-  model: ridge                     # 서비스 기본 모델: ridge (scripts/train_ridge.py) | lgbm (scripts/train_forecast.py)
+  model: lgbm                      # 서비스 기본 모델: ridge (scripts/train_ridge.py) | lgbm (scripts/train_forecast.py)
   # 학습·검증·평가 분할 (데이터 첫날 = 1일). 날짜 순서대로 약 70 / 15 / 15 %.
   # Train 2026-03-15 ~ 08-22 / Val 08-23 ~ 09-26 / Test 09-27 ~ 10-31
   splits_day:

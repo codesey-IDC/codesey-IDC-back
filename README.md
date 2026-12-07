@@ -8,8 +8,8 @@
 |---|---|---|
 | MPC 에너지 비용 절감 (Rule-based PID 대비) | **10.23%** (서버 급증 시나리오 11.38%) | 10% 이상 |
 | MPC 최적화 계산 시간 | 2.6초 / 결정 | 5분 이내 |
-| IT 부하 예측 MAPE 24h / 168h | **0.860% / 0.835%** (Ridge) | 5% / 8% 이내 |
-| 90% 예측 구간 적중률 24h / 168h | 90.4% / 91.2% | 85% 이상 |
+| IT 부하 예측 MAPE 24h / 168h | **0.922% / 0.925%** (LightGBM, Test 09-27~10-31) | 5% / 8% 이내 |
+| 90% 예측 구간 적중률 24h / 168h | 88.9% / 88.6% (분위수 회귀 + CQR) | 85% 이상 |
 | 냉각 수요 예측 nMAE | **0.99%** | 10% 이내 |
 | Rule-based 온도 유지율 · 위기 시나리오 최고 온도 | 100% · 27℃ 이하 | 95% 이상 · 27℃ 이하 |
 | 열역학 모델 vs Sinergym (1년, 같은 IT 전력·외기) | 냉각 전력량 **-1.5%**, PUE **-0.2%** | 오차 10% 이내 |
@@ -24,7 +24,7 @@
 flowchart LR
     U([브라우저]) --> D["대시보드<br/>Streamlit :8501"]
     D -- REST --> M["mpc-service :8003<br/>MPC · Rule-based(PID)<br/>폐루프 시뮬레이션 · 위기 시나리오"]
-    D -- REST --> F["forecast-service :8002<br/>IT 부하 예측 (Ridge / LightGBM)<br/>냉각 수요 예측"]
+    D -- REST --> F["forecast-service :8002<br/>IT 부하 예측 (LightGBM / Ridge)<br/>냉각 수요 예측"]
     D -- REST --> T["twin-service :8001<br/>가상 데이터센터 (열역학 모델)<br/>계측값 · 전기요금 · ESG"]
     M -- "REST: 부하 예측" --> F
     M -- "REST: 후보 계획 평가 · 단가 · 계측값" --> T
@@ -114,7 +114,7 @@ curl -X POST http://127.0.0.1:8002/api/v1/forecast -H "Content-Type: application
 | 1 | Docker · README 아키텍처 · docs/ 열역학 수식 | `docker-compose.yml`, 이 문서, `docs/thermodynamics.md` | ✅ (Docker 실행 확인은 `docs/docker.md` 기록표) |
 | 2 | 데이터 파이프라인 | `scripts/build_dataset.py`: Google Cluster Data 1,600 VM 에서 CPU·메모리 사용률 패턴 추출, 기상청 ASOS API(기온·습도·풍속), 231일·5분 데이터(춘천·서울·제주), SPECpower, 파생 변수, 한전 현황 규모 | ✅  |
 | 3 | 열역학 냉각 부하 모델 | `services/twin/physics.py` (Q = ṁc_pΔT, COP(외기), 외기 냉각, 칠러), NAVER PUE 1.09 비교, Sinergym 비교 오차 냉각 전력량 -1.5%·PUE -0.2% (`scripts/validate_sinergym.py`) | ✅ |
-| 4 | IT 부하 예측 (모델 2개 이상) | Ridge·LightGBM·1주 전 값 비교 (`scripts/compare_forecast_models.py`), Val 기준 선정 | ✅ |
+| 4 | IT 부하 예측 (모델 2개 이상) | LightGBM 분위수 회귀(기본)·Ridge·1주 전 값 비교 (`scripts/compare_forecast_models.py`). Val MAPE 는 Ridge 0.905% / LightGBM 0.922% 로 차이가 작아, 시점마다 구간 폭이 달라지는 분위수 회귀(LightGBM)를 기본으로 사용. Ridge 는 요청 `"model": "ridge"` 로 사용 가능 | ✅ |
 | 5 | 냉각 수요 예측 | `target=cooling_power`, nMAE 0.99%, 모드 적중률 99%, 외기 15℃ 이하 자연공조, 방식별 에너지 비교 | ✅ |
 | 6 | Rule-based 컨트롤러 | 고정 설정 + PID (`services/mpc/rule_based.py`), 외기 기반 Free Cooling, 유지율 100% | ✅ |
 | 7 | MPC (선택 A) | 예측 구간 24h, 요금 최소화, 온도·용량·변화율(±2℃/h) 제약, scipy, 10.23% 절감, 2.6초 | ✅ |
